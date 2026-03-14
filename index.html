@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="mr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Kirana Bill Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            /* Base Colors */
+            --primary: #4895ef;
+            --primary-dark: #3f37c9;
+            --success: #00e676;
+            --danger: #ff4757;
+            --warning: #fca311;
+            
+            /* --- 3D LIGHT THEME VARIABLES --- */
+            --bg-overlay-1: rgba(204, 239, 208, 0.88); 
+            --bg-overlay-2: rgba(204, 239, 208, 0.96);
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --input-bg: rgba(255, 255, 255, 0.9);
+            
+            /* High Contrast Text Colors for Light Theme */
+            --theme-text-main: #0f172a; 
+            --theme-text-muted: #475569; 
+            
+            --border-color: #cbd5e1;
+            --border-bottom: #94a3b8;
+            
+            /* 3D Shadows adjusted for Light Environment */
+            --input-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.05), 0 1px 0 rgba(255,255,255,0.8);
+            --input-focus-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.1), 0 0 20px rgba(72, 149, 239, 0.4);
+            --card-shadow: 20px 30px 50px rgba(0, 0, 0, 0.1), inset 0 2px 20px rgba(255, 255, 255, 0.6);
+            
+            --table-row-hover-bg: rgba(255, 255, 255, 0.95);
+            --table-row-hover-shadow: 0 15px 25px rgba(0,0,0,0.15);
+            
+            --summary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(241, 245, 249, 0.9) 100%);
+            --summary-shadow: inset 0 2px 5px rgba(255,255,255,0.8), 0 20px 30px rgba(0, 0, 0, 0.15);
+            --suggestion-bg: rgba(255, 255, 255, 0.95);
+            --selector-bg: rgba(255, 255, 255, 0.85);
+        }
+
+        body {
+            background: linear-gradient(var(--bg-overlay-1), var(--bg-overlay-2)), 
+                        url('https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?q=80&w=2000&auto=format&fit=crop') no-repeat center center fixed;
+            background-size: cover;
+            font-family: 'Poppins', 'Noto Sans', sans-serif;
+            min-height: 100vh;
+            color: var(--theme-text-main);
+            overflow-x: hidden; 
+        }
+        
+        .container {
+            perspective: 1000px; 
+        }
+
+        .theme-text-main { color: var(--theme-text-main) !important; }
+        .theme-text-muted { color: var(--theme-text-muted) !important; }
+
+        /* ADVANCED ANIMATIONS */
+        .animate-slide-up { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-fade-in { animation: fadeIn 0.6s ease forwards; }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(60px) rotateX(10deg) scale(0.95); } to { opacity: 1; transform: translateY(0) rotateX(0) scale(1); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes exitRow { to { opacity: 0; transform: translateX(50px) scale(0.8) rotateZ(2deg); } }
+        @keyframes floatBar { 0% { transform: translateY(0px); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0px); } }
+        @keyframes pulseGlow { 0% { box-shadow: 0 6px 0 #1e1b4b, 0 15px 25px rgba(0,0,0,0.1), 0 0 0 0 rgba(72, 149, 239, 0.4); } 70% { box-shadow: 0 6px 0 #1e1b4b, 0 15px 25px rgba(0,0,0,0.1), 0 0 0 15px rgba(72, 149, 239, 0); } 100% { box-shadow: 0 6px 0 #1e1b4b, 0 15px 25px rgba(0,0,0,0.1), 0 0 0 0 rgba(72, 149, 239, 0); } }
+
+        /* 3D Main Card */
+        .main-card {
+            border-radius: 24px; background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6); border-top: 1px solid rgba(255, 255, 255, 0.8); border-left: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: var(--card-shadow); transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-bottom: 30px;
+        }
+
+        .form-label { font-weight: 600; color: var(--theme-text-main); font-size: 0.95rem; margin-bottom: 0.5rem; text-shadow: 0 1px 2px rgba(255,255,255,0.5); }
+
+        /* Interactive Inputs */
+        .form-control, .form-select {
+            padding: 0.9rem 1.2rem; border-radius: 12px; background: var(--input-bg) !important; color: var(--theme-text-main) !important;
+            border: 1px solid var(--border-color); border-bottom: 2px solid var(--border-bottom); font-size: 1rem;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: var(--input-shadow);
+        }
+        .form-control::placeholder { color: var(--theme-text-muted) !important; opacity: 0.7; }
+        .form-control:focus, .form-select:focus { border-color: var(--primary); box-shadow: var(--input-focus-shadow); transform: translateY(-2px); background: #ffffff !important; }
+
+        /* Suggestions */
+        .suggestions {
+            position: absolute; top: 100%; left: 0; width: 100%; background: var(--suggestion-bg); backdrop-filter: blur(10px);
+            border-radius: 12px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); max-height: 200px; overflow-y: auto; z-index: 1000;
+            display: none; border: 1px solid var(--border-color); margin-top: 10px;
+        }
+        .suggestions.active { display: block; animation: fadeIn 0.3s ease, slideUp 0.3s ease; }
+        .suggestions div { padding: 12px 18px; cursor: pointer; border-bottom: 1px solid var(--border-color); color: var(--theme-text-main); transition: all 0.2s; }
+        .suggestions div:hover { background-color: var(--primary); color: #fff; padding-left: 25px; font-weight: bold; }
+
+        /* Buttons */
+        .btn-custom { padding: 16px; border-radius: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; align-items: center; justify-content: center; gap: 8px; border: none; transform: translateY(0); font-size: 1.05rem;}
+        .add-btn { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; animation: pulseGlow 3s infinite; }
+        .print-btn { background: linear-gradient(135deg, #475569 0%, #1e293b 100%); color: white; box-shadow: 0 6px 0 #0f172a, 0 15px 25px rgba(0,0,0,0.2); }
+        .wa-btn { background: linear-gradient(135deg, #00b894 0%, #008f73 100%); color: white; box-shadow: 0 6px 0 #005f4c, 0 15px 25px rgba(0,0,0,0.2); }
+        .clear-btn { background: linear-gradient(135deg, var(--warning) 0%, #f77f00 100%); color: #0f172a !important; box-shadow: 0 6px 0 #a95a00, 0 15px 25px rgba(0,0,0,0.2); }
+        .btn-custom:active { transform: translateY(6px) scale(0.98); box-shadow: 0 0px 0 #000, 0 5px 10px rgba(0,0,0,0.2); animation: none; }
+
+        /* Table */
+        .table-responsive { background: var(--selector-bg); border-radius: 12px; box-shadow: inset 0 5px 15px rgba(0,0,0,0.05); border: 1px solid var(--border-color); padding: 5px; transition: all 0.3s; }
+        .table { --bs-table-color: var(--theme-text-main); color: var(--theme-text-main); margin-bottom: 0; }
+        .table td, .table th { color: var(--theme-text-main) !important; }
+        .table th { text-transform: uppercase; font-size: 0.85rem; color: var(--theme-text-muted) !important; border-bottom: 2px solid var(--border-bottom); }
+        .table td { border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+        .table tbody tr { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); background: transparent; }
+        .table tbody tr:hover { background-color: var(--table-row-hover-bg); transform: perspective(500px) translateZ(10px) scale(1.01); box-shadow: var(--table-row-hover-shadow); border-radius: 8px; z-index: 10; position: relative; }
+        .btn-outline-danger { transition: all 0.3s; }
+        .btn-outline-danger:active { transform: scale(0.9); }
+
+        /* Summary Bar */
+        .summary-bar { background: var(--summary-bg); border-left: 6px solid var(--success); border-radius: 15px; border: 1px solid rgba(255,255,255,0.8); box-shadow: var(--summary-shadow); transition: all 0.4s ease; animation: floatBar 4s ease-in-out infinite; }
+
+        /* --- MOBILE PERFECT TOP BAR --- */
+        .top-bar-scroll-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 10px; margin-bottom: 10px; }
+        .top-bar-scroll-wrapper::-webkit-scrollbar { display: none; }
+        .selectors-container { display: flex; flex-wrap: nowrap; gap: 12px; min-width: max-content; padding: 5px; }
+        .top-btn { background: var(--selector-bg); backdrop-filter: blur(10px); border-radius: 30px; padding: 10px 18px; box-shadow: 0 8px 15px rgba(0,0,0,0.1), inset 0 2px 2px rgba(255,255,255,0.6); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 1px solid var(--border-color); color: var(--theme-text-main); font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; flex-shrink: 0; white-space: nowrap; }
+        .top-btn:active { transform: translateY(2px) scale(0.98); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .top-btn i { color: var(--primary); font-size: 1.1rem; }
+        .lang-selector select { border: none; background: transparent; font-weight: 600; color: var(--theme-text-main); outline: none; cursor: pointer; }
+        
+        .qr-btn { background: #e0e7ff; color: var(--primary); border: 1px dashed var(--primary); padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+        .qr-btn:active { transform: scale(0.95); }
+
+        /* Print CSS - Enhanced for Thermal Printers */
+        #printHeader, #printFooter { display: none; }
+        @media print {
+            body { background: white !important; padding: 0 !important; margin: 0 !important; }
+            .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+            .main-card { box-shadow: none !important; border: none !important; border-radius: 0 !important; padding: 0 !important; background: transparent !important; transform: none !important; animation: none !important; }
+            .d-print-none, .top-bar-scroll-wrapper { display: none !important; }
+            .theme-text-main, .theme-text-muted, body, table, td, th, h1, h2, span, p, div, small { color: black !important; text-shadow: none !important; }
+            #printHeader { display: block !important; margin-bottom: 20px; border-bottom: 2px solid black; padding-bottom: 10px; }
+            #printFooter { display: block !important; text-align: center; margin-top: 30px; border-top: 1px solid black; padding-top: 10px; font-size: 14px; }
+            .table-responsive { overflow: visible !important; border: none !important; background: transparent !important; box-shadow: none !important; transform: none !important; }
+            .table { width: 100% !important; border-collapse: collapse !important; margin-bottom: 20px !important; border: 2px solid #000 !important; }
+            .table th, .table td { border: 1px solid #000 !important; padding: 8px !important; background: transparent !important; }
+            .table th { background-color: #f4f4f4 !important; -webkit-print-color-adjust: exact; }
+            .table tbody tr { animation: none !important; transform: none !important; box-shadow: none !important; }
+            .summary-bar { background: transparent !important; border: none !important; box-shadow: none !important; border-top: 2px solid black !important; border-radius: 0 !important; padding: 10px 0 !important; animation: none !important; }
+            #printQrContainer { border: 1px solid #000 !important; border-radius: 8px; padding: 5px; }
+
+            /* THERMAL PRINTER SPECIFIC CSS */
+            body[data-print-size="thermal58"] { width: 58mm !important; max-width: 58mm !important; margin: 0 auto !important; font-size: 10px !important; }
+            body[data-print-size="thermal80"] { width: 80mm !important; max-width: 80mm !important; margin: 0 auto !important; font-size: 12px !important; }
+            
+            body[data-print-size^="thermal"] .table th, body[data-print-size^="thermal"] .table td { padding: 3px 1px !important; font-size: 10px !important; border: none !important; border-bottom: 1px dashed #000 !important; }
+            body[data-print-size^="thermal"] .table { border: none !important; margin-bottom: 10px !important;}
+            body[data-print-size^="thermal"] #printHeaderTitle { font-size: 16px !important; }
+            body[data-print-size^="thermal"] #printHeaderAddress { font-size: 10px !important; }
+            body[data-print-size^="thermal"] .border-bottom.border-dark { border-bottom: 1px dashed #000 !important; }
+            body[data-print-size^="thermal"] .summary-bar { padding: 5px 0 !important; border-top: 1px dashed #000 !important; }
+            body[data-print-size^="thermal"] #grandTotal { font-size: 16px !important; }
+            body[data-print-size^="thermal"] #printQrImg { width: 60px !important; height: 60px !important; }
+            body[data-print-size^="thermal"] #printHeader .d-flex { flex-direction: column !important; text-align: center !important; align-items: center !important;}
+            body[data-print-size^="thermal"] #printHeader .text-end { text-align: center !important; margin-top: 5px; }
+        }
+    </style>
+</head>
+
+<body class="py-2 py-md-4" data-print-size="a4">
+
+    <div class="container d-print-none animate-slide-up mb-3" style="max-width: 750px;">
+        <div class="top-bar-scroll-wrapper">
+            <div class="selectors-container">
+                <button class="top-btn" onclick="openSettings()">
+                    <i class="fa-solid fa-gear"></i> <span id="settingsBtnText">सेटिंग्ज</span>
+                </button>
+                <button class="top-btn" onclick="showDashboard()">
+                    <i class="fa-solid fa-chart-line"></i> <span id="dashBtnText">गल्ला (Sales)</span>
+                </button>
+                <button class="top-btn" onclick="showBillHistory()">
+                    <i class="fa-solid fa-clock-rotate-left"></i> <span id="historyBtnText">जुनी बिले</span>
+                </button>
+                <div class="top-btn p-0 px-3">
+                    <i class="fa-solid fa-globe"></i>
+                    <select id="langSelect" class="py-2" onchange="changeLanguage()">
+                        <option value="mr">मराठी</option>
+                        <option value="hi">हिंदी</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" style="max-width: 750px;">
+        <div class="main-card p-3 p-md-5 animate-slide-up" id="mainContainer">
+            
+            <h2 class="text-center fw-bold mb-4 pb-3 border-bottom d-print-none" style="border-color: var(--border-bottom) !important; border-bottom-style: dashed !important; color: var(--primary);">
+                <i class="fa-solid fa-cart-shopping fa-bounce me-2" style="--fa-animation-iteration-count: 2;"></i><span id="appTitleUI">स्मार्ट किराणा बिल</span>
+            </h2>
+            <p class="text-center theme-text-muted d-print-none fw-bold" style="margin-top:-20px; font-size:13px;" id="appAddressUI"></p>
+
+            <div class="d-print-none mb-4 pb-4 border-bottom" style="border-color: var(--border-bottom) !important; border-bottom-style: dashed !important;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="m-0 fw-bold theme-text-muted text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
+                        <i class="fa-solid fa-user-tie me-1" style="color: var(--primary);"></i> 
+                        <span id="customerSectionTitle">ग्राहकाची माहिती</span>
+                    </h6>
+                    <span class="badge" style="background: var(--input-bg); color: var(--primary); border: 1px solid var(--border-color); font-size: 13px; padding: 6px 10px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);">
+                        <span id="invNoLabel">बिल क्र.:</span> <span id="invNoDisplay">INV-1000</span>
+                    </span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" id="custNameLabel"><i class="fa-solid fa-user me-1" style="color: var(--primary);"></i> <span>ग्राहकाचे नाव:</span></label>
+                        <input type="text" class="form-control" id="customerName" placeholder="उदा. रमेश पाटील" oninput="saveDraft()">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" id="custMobileLabel"><i class="fa-solid fa-phone me-1" style="color: var(--primary);"></i> <span>मोबाईल नंबर:</span></label>
+                        <input type="tel" class="form-control" id="customerMobile" placeholder="उदा. 9876543210" maxlength="10" oninput="saveDraft()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-print-none mb-4">
+                <div class="mb-2 position-relative">
+                    <div class="d-flex justify-content-between align-items-end mb-1">
+                        <label class="form-label mb-0" id="searchLabel"><i class="fa-solid fa-magnifying-glass fa-flip me-1" style="color: var(--primary); --fa-animation-duration: 3s;"></i> वस्तूचे नाव (Search Item):</label>
+                        <button class="btn btn-sm text-primary fw-bold p-0" style="font-size: 13px; text-decoration: underline;" onclick="addNewCustomItem()">
+                            <i class="fa-solid fa-circle-plus"></i> <span id="addCustomItemBtnText">+ नवीन वस्तू</span>
+                        </button>
+                    </div>
+                    <input type="text" class="form-control form-control-lg fw-bold" id="itemName" placeholder="उदा. साखर, गहू..." onkeyup="filterItems()" autocomplete="off">
+                    <div id="suggestionBox" class="suggestions"></div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-8 col-md-8">
+                        <label class="form-label" id="qtyLabel"><i class="fa-solid fa-scale-balanced me-1" style="color: var(--primary);"></i> वजन (Quantity):</label>
+                        <input type="number" class="form-control form-control-lg fw-bold" id="qty" placeholder="उदा. 500" step="0.01">
+                    </div>
+                    <div class="col-4 col-md-4">
+                        <label class="form-label" id="unitLabel"><i class="fa-solid fa-box-open me-1" style="color: var(--primary);"></i> परिमाण:</label>
+                        <select class="form-select form-select-lg fw-bold" id="unit" onchange="changeLabels()">
+                            <option value="kg">KG</option>
+                            <option value="gm">Gram</option>
+                            <option value="pkt">नग (Pcs)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" id="rateLabel"><i class="fa-solid fa-tags me-1" style="color: var(--primary);"></i> भाव (१ किलोची किंमत):</label>
+                    <input type="number" class="form-control form-control-lg fw-bold" id="rate" placeholder="उदा. 40">
+                </div>
+
+                <button class="btn-custom add-btn w-100 mt-2" onclick="addItem()">
+                    <i class="fa-solid fa-plus-circle fa-beat" style="--fa-animation-duration: 2s;"></i> <span id="addBtnText">लिस्ट मध्ये जोडा</span>
+                </button>
+            </div>
+
+            <div id="printHeader">
+                <h1 id="printHeaderTitle" class="m-0 fs-2 fw-bold text-center">श्री स्वामी समर्थ किराणा स्टोअर्स</h1>
+                <p id="printHeaderAddress" class="m-0 mt-1 fs-6 text-center text-muted">पत्ता</p>
+                
+                <div class="d-flex justify-content-between align-items-center mt-4 border-bottom border-dark pb-3 mb-3">
+                    <div style="font-size: 15px;" class="text-start">
+                        <div class="mb-1"><strong><span id="pHNameLbl">नाव (Name):</span></strong> <span id="printCustName">-</span></div>
+                        <div><strong><span id="pHMobLbl">मोबाईल (Mobile):</span></strong> <span id="printCustMobile">-</span></div>
+                    </div>
+                    
+                    <div id="printQrContainer" class="text-center d-none">
+                        <img id="printQrImg" src="" alt="UPI QR" style="width: 80px; height: 80px;">
+                        <div style="font-size: 10px; font-weight: bold; margin-top: 3px;">SCAN TO PAY</div>
+                    </div>
+
+                    <div class="text-end" style="font-size: 15px;">
+                        <div class="mb-1"><strong><span id="pHInvLbl">बिल क्र.:</span></strong> <span id="printInvNo">-</span></div>
+                        <div id="printDateTime">तारीख: - | वेळ: -</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive d-none mt-4" id="tableContainer">
+                <table class="table align-middle mb-0" id="billTable">
+                    <thead>
+                        <tr>
+                            <th id="thItem" width="45%">वस्तू</th>
+                            <th id="thQty" width="20%">वजन/नग</th>
+                            <th id="thTotal" width="20%">एकूण (₹)</th>
+                            <th class="d-print-none text-center" id="thAction" width="15%">कृती</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="summary-bar p-3 p-md-4 mt-4 d-none flex-column flex-sm-row justify-content-between align-items-center gap-3" id="summaryBar">
+                <div class="d-flex flex-column gap-3 w-100 w-sm-auto">
+                    <div class="fw-semibold theme-text-muted d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked fs-5 text-primary"></i> 
+                        <span id="itemCountText" class="theme-text-main">एकूण वस्तू:</span> 
+                        <span id="itemCountDisplay" class="badge bg-primary rounded-pill px-3 py-2 fs-6 d-print-none">0</span>
+                        <span id="itemCountPrint" class="d-none d-print-inline fs-5 fw-bold theme-text-main">0</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 d-print-none">
+                        <label class="theme-text-muted fw-bold mb-0" id="discountLabel"><i class="fa-solid fa-tag me-1" style="color: var(--danger);"></i> <span style="font-size:14px;">सवलत (Discount ₹):</span></label>
+                        <input type="number" id="discountInput" class="form-control form-control-sm text-center fw-bold" style="width: 80px; height: 35px; border-radius: 8px;" value="0" onkeyup="applyDiscount()" onchange="applyDiscount()">
+                    </div>
+                </div>
+                
+                <div class="text-end w-100 w-sm-auto d-flex flex-column align-items-end">
+                    <div class="d-none d-print-block mb-1 theme-text-muted fw-bold" id="printDiscountRow">
+                        <span id="printDiscountLabel">Discount:</span> ₹ <span id="printDiscountVal">0</span>
+                    </div>
+                    <small class="d-block theme-text-muted fw-bold text-uppercase mb-1" id="totalAmountLabel" style="letter-spacing: 0.5px;">एकूण बिल (Total Amount)</small>
+                    <span class="fs-1 fw-bolder text-success" style="line-height: 1;">₹ <span id="grandTotal">0.00</span></span>
+                    
+                    <button class="qr-btn d-print-none d-none mt-2 w-100" id="uiQrBtn" onclick="showUiQr()">
+                        <i class="fa-solid fa-qrcode"></i> Show Pay QR
+                    </button>
+                </div>
+            </div>
+
+            <div class="d-print-none d-none mt-4 pt-3" id="actionButtons">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <button class="btn-custom print-btn w-100 fs-6" onclick="printBill()">
+                            <i class="fa-solid fa-print"></i> <span class="d-none d-sm-inline" id="printBtnText">प्रिंट (Print)</span><span class="d-inline d-sm-none">प्रिंट</span>
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn-custom wa-btn w-100 fs-6" onclick="sendWhatsApp()">
+                            <i class="fa-brands fa-whatsapp"></i> <span class="d-none d-sm-inline" id="waBtnText">WhatsApp शेअर</span><span class="d-inline d-sm-none">शेअर</span>
+                        </button>
+                    </div>
+                </div>
+                <button class="btn-custom clear-btn w-100 mt-2" onclick="clearAll()">
+                    <i class="fa-solid fa-file-invoice fs-5"></i> <span id="clearBtnText">नवीन बिल बनवा (Save & Clear)</span>
+                </button>
+            </div>
+
+            <div id="printFooter">
+                <div id="printFooterText" class="theme-text-main fw-bold">धन्यवाद! पुन्हा भेट द्या. <br><small class="theme-text-muted fw-normal">हे प्रिंट संगणकावर बनवले आहे.</small></div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        let totalBill = 0;
+        let billItems = [];
+        let itemCount = 0;
+        let invoiceNumber = "";
+        let currentLang = 'mr';
+
+        // --- SHOP CONFIGURATION LOGIC (Added Print Size) ---
+        let shopConfig = JSON.parse(localStorage.getItem('shopConfig')) || {
+            name: "श्री स्वामी समर्थ किराणा स्टोअर्स",
+            address: "मुख्य रस्ता, महाराष्ट्र",
+            upiId: "",
+            printSize: "a4"
+        };
+
+        const translations = {
+            mr: {
+                appTitle: "स्मार्ट किराणा बिल", searchLabel: "वस्तूचे नाव (Search Item):", searchPlaceholder: "उदा. साखर, गहू...",
+                qtyText: "वजन (Quantity):", qtyPlaceholder: "उदा. 500", unitLabel: "परिमाण (Unit):",
+                rateText: "भाव (१ किलोची किंमत):", ratePlaceholder: "उदा. 40", addBtnText: "लिस्ट मध्ये जोडा",
+                printHeaderTitle: shopConfig.name, thItem: "वस्तू", thQty: "वजन/नग", thTotal: "एकूण (₹)", thAction: "कृती",
+                itemCountText: "एकूण वस्तू:", totalAmountLabel: "एकूण बिल (Total Amount)", printBtnText: "प्रिंट (Print)",
+                waBtnText: "WhatsApp शेअर", clearBtnText: "नवीन बिल बनवा (Save & Clear)",
+                printFooterText: "धन्यवाद! पुन्हा भेट द्या. <br><small>हे प्रिंट संगणकावर बनवले आहे.</small>",
+                errIncompleteTitle: "माहिती अपूर्ण आहे!", errIncompleteText: "कृपया वस्तूचे नाव, वजन आणि भाव बरोबर टाका.",
+                errEmptyBillTitle: "बिल रिकामे आहे!", errEmptyBillText: "कृपया आधी वस्तू जोडा.",
+                successAddObj: "ॲड केले! ✅", infoClear: "नवीन बिल सुरू झाले! 🧹",
+                confirmClearTitle: "नवीन बिल बनवायचे?", confirmClearText: "सध्याचे बिल सेव्ह केले जाईल आणि नवीन बिल सुरू होईल.",
+                confirmYes: "हो, नवीन बनवा", confirmNo: "नाही",
+                qtyPieces: "किती नग? (No. of Pieces):", qtyPiecesPlaceholder: "उदा. 5",
+                ratePiece: "एका नगाची किंमत (Price of 1 Piece):", rateKg: "भाव (१ किलोचा भाव टाका):", qtyWeight: "वजन (Quantity):",
+                waStoreName: shopConfig.name, waDate: "तारीख:", waItemsTitle: "वस्तू तपशील:", waTotalBill: "एकूण बिल:", waFooter: "धन्यवाद! पुन्हा भेट द्या.", itemDeleted: "वस्तू काढली!",
+                custSecTitle: "ग्राहकाची माहिती", custNameLabel: "ग्राहकाचे नाव:", custNamePlaceholder: "उदा. रमेश पाटील",
+                custMobileLabel: "मोबाईल नंबर:", custMobilePlaceholder: "उदा. 9876543210", invNoLabel: "बिल क्र.:",
+                discountLabel: "सवलत (Discount ₹):", pHNameLbl: "नाव (Name):", pHMobLbl: "मोबाईल (Mobile):",
+                pHInvLbl: "बिल क्र. (Bill No):", printDiscountLabel: "सवलत (Discount):",
+                historyBtnText: "जुनी बिले", dashBtnText: "गल्ला (Sales)", settingsBtnText: "सेटिंग्ज", historyTitle: "सेव्ह केलेली बिले", noHistoryText: "कोणतीही जुनी बिले नाहीत!", loadSuccess: "बिल लोड झाले!", delSuccess: "बिल डिलीट केले!",
+                addCustomItemBtn: "+ नवीन वस्तू"
+            },
+            en: {
+                appTitle: "Smart Grocery Bill", searchLabel: "Search Item:", searchPlaceholder: "e.g. Sugar, Wheat...",
+                qtyText: "Quantity:", qtyPlaceholder: "e.g. 500", unitLabel: "Unit:",
+                rateText: "Rate (per kg):", ratePlaceholder: "e.g. 40", addBtnText: "Add to List",
+                printHeaderTitle: shopConfig.name, thItem: "Item", thQty: "Qty/Pcs", thTotal: "Total (₹)", thAction: "Action",
+                itemCountText: "Total Items:", totalAmountLabel: "Total Amount", printBtnText: "Print",
+                waBtnText: "Share on WhatsApp", clearBtnText: "New Bill (Save & Clear)",
+                printFooterText: "Thank you! Visit again. <br><small>This print is computer generated.</small>",
+                errIncompleteTitle: "Incomplete Information!", errIncompleteText: "Please enter item name, quantity and rate correctly.",
+                errEmptyBillTitle: "Bill is empty!", errEmptyBillText: "Please add items first.",
+                successAddObj: "Added! ✅", infoClear: "Started new bill! 🧹",
+                confirmClearTitle: "Create New Bill?", confirmClearText: "Current bill will be saved to history.",
+                confirmYes: "Yes, clear it", confirmNo: "No",
+                qtyPieces: "No. of Pieces:", qtyPiecesPlaceholder: "e.g. 5",
+                ratePiece: "Price of 1 Piece:", rateKg: "Rate (per kg):", qtyWeight: "Quantity:",
+                waStoreName: shopConfig.name, waDate: "Date:", waItemsTitle: "Item Details:", waTotalBill: "Total Amount:", waFooter: "Thank you! Visit again.", itemDeleted: "Item removed!",
+                custSecTitle: "Customer Details", custNameLabel: "Customer Name:", custNamePlaceholder: "e.g. Ramesh Patil",
+                custMobileLabel: "Mobile No:", custMobilePlaceholder: "e.g. 9876543210", invNoLabel: "Invoice No:",
+                discountLabel: "Discount (₹):", pHNameLbl: "Name:", pHMobLbl: "Mobile:",
+                pHInvLbl: "Invoice No:", printDiscountLabel: "Discount:",
+                historyBtnText: "Saved Bills", dashBtnText: "Dashboard", settingsBtnText: "Settings", historyTitle: "Saved Bill History", noHistoryText: "No saved bills found!", loadSuccess: "Bill Loaded!", delSuccess: "Bill Deleted!",
+                addCustomItemBtn: "+ Add Item"
+            },
+            hi: {
+                appTitle: "स्मार्ट किराना बिल", searchLabel: "सामग्री का नाम (Search):", searchPlaceholder: "उदा. चीनी, गेहूं...",
+                qtyText: "वजन (Quantity):", qtyPlaceholder: "उदा. 500", unitLabel: "इकाई (Unit):",
+                rateText: "भाव (1 किलो की कीमत):", ratePlaceholder: "उदा. 40", addBtnText: "लिस्ट में जोड़ें",
+                printHeaderTitle: shopConfig.name, thItem: "सामग्री", thQty: "वजन/नग", thTotal: "कुल (₹)", thAction: "एक्शन",
+                itemCountText: "कुल सामग्री:", totalAmountLabel: "कुल बिल", printBtnText: "प्रिंट (Print)",
+                waBtnText: "WhatsApp शेयर", clearBtnText: "नया बिल बनाएं (Save & Clear)",
+                printFooterText: "धन्यवाद! फिर पधारें। <br><small>यह प्रिंट कंप्यूटर द्वारा निर्मित है।</small>",
+                errIncompleteTitle: "जानकारी अधूरी है!", errIncompleteText: "कृपया सामग्री का नाम, वजन और भाव सही से डालें।",
+                errEmptyBillTitle: "बिल खाली है!", errEmptyBillText: "कृपया पहले सामग्री जोड़ें।",
+                successAddObj: "जोड़ दिया गया! ✅", infoClear: "नया बिल शुरू हुआ! 🧹",
+                confirmClearTitle: "नया बिल बनाएं?", confirmClearText: "वर्तमान बिल सेव हो जाएगा और नया बिल शुरू होगा।",
+                confirmYes: "हां, नया बनाएं", confirmNo: "नहीं",
+                qtyPieces: "कितने नग? (No. of Pieces):", qtyPiecesPlaceholder: "उदा. 5",
+                ratePiece: "एक नग की कीमत:", rateKg: "भाव (1 किलो का):", qtyWeight: "वजन (Quantity):",
+                waStoreName: shopConfig.name, waDate: "तारीख:", waItemsTitle: "सामग्री विवरण:", waTotalBill: "कुल बिल:", waFooter: "धन्यवाद! फिर पधारें।", itemDeleted: "सामग्री हटा दी गई!",
+                custSecTitle: "ग्राहक का विवरण", custNameLabel: "ग्राहक का नाम:", custNamePlaceholder: "उदा. रमेश पाटिल",
+                custMobileLabel: "मोबाइल नंबर:", custMobilePlaceholder: "उदा. 9876543210", invNoLabel: "बिल क्र.:",
+                discountLabel: "छूट (Discount ₹):", pHNameLbl: "नाम (Name):", pHMobLbl: "मोबाइल (Mobile):",
+                pHInvLbl: "बिल क्र. (Bill No):", printDiscountLabel: "छूट (Discount):",
+                historyBtnText: "पुराने बिल", dashBtnText: "डैशबोर्ड", settingsBtnText: "सेटिंग्स", historyTitle: "सेव किए गए बिल", noHistoryText: "कोई पुराना बिल नहीं मिला!", loadSuccess: "बिल लोड हो गया!", delSuccess: "बिल हटा दिया गया!",
+                addCustomItemBtn: "+ नया आइटम"
+            }
+        };
+
+        const kiranaItems = [
+            "Gahu (Wheat) - गहू", "Jwari (Sorghum) - ज्वारी", "Bajri (Pearl Millet) - बाजरी", "Tandul - Basmati (Rice) - बासमती तांदूळ",
+            "Tandul - Kolam - कोलम तांदूळ", "Tandul - Indrayani - इंद्रायणी तांदूळ", "Tandul - Ration - रेशन तांदूळ",
+            "Gahu Pith (Wheat Flour) - गव्हाचे पीठ", "Besan (Gram Flour) - बेसन", "Maida - मैदा", "Rava (Suji) - रवा", "Bhakri Pith - भाकरीचे पीठ",
+            "Tur Dal - तूर डाळ", "Moong Dal - मूग डाळ", "Moong (Whole) - मूग", "Chana Dal - चणा डाळ", "Harbara (Brown Chana) - हरभरा",
+            "Udid Dal - उडीद डाळ", "Masur Dal - मसूर डाळ", "Matki (Moth Bean) - मटकी", "Vatana (Green Peas) - वाटाणा", "Rajma - राजमा", "Chawli - चवळी",
+            "Shengdana Tel (Groundnut Oil) - शेंगदाणा तेल", "Suryaphul Tel (Sunflower Oil) - सूर्यफूल तेल", "Soyabean Tel - सोयाबीन तेल",
+            "Mohari Tel (Mustard Oil) - मोहरी तेल", "Khobrel Tel (Coconut Oil) - खोबरेल तेल", "Sajuk Tup (Pure Ghee) - साजूक तूप", "Dalda (Vanaspati)",
+            "Halad Powder (Turmeric) - हळद पावडर", "Lal Tikhat (Chilli Powder) - लाल तिखट", "Kanda Lasun Masala - कांदा लसूण मसाला",
+            "Garam Masala - गरम मसाला", "Goda Masala - गोडा मसाला", "Dhane Powder (Coriander) - धने पावडर", "Jire (Cumin) - जिरे",
+            "Mohari (Mustard Seeds) - मोहरी", "Methi Dana - मेथी दाणा", "Hing (Asafoetida) - हिंग", "Miri (Black Pepper) - मिरी",
+            "Lavang (Clove) - लवंग", "Dalchini (Cinnamon) - दालचिनी", "Velchi (Cardamom) - वेलची", "Tamalpatra (Bay Leaf) - तमालपत्र",
+            "Mith (Salt) - मीठ", "Saindhav Mith (Black Salt) - सैंधव मीठ",
+            "Sakhar (Sugar) - साखर", "Gul (Jaggery) - गूळ", "Kaju (Cashew) - काजू", "Badam (Almond) - बदाम",
+            "Kismis (Raisins) - मनुका", "Pista - पिस्ता", "Akrod (Walnut) - अक्रोड", "Khajur (Dates) - खजूर", "Sukha Khobra (Dry Coconut) - सुकं खोबरं",
+            "Poha - पोहे", "Sabudana - साबुदाणा", "Kurmure (Murmure) - कुरमुरे", "Shengdane (Peanuts) - शेंगदाणे", "Chaha Patti (Tea Powder) - चहा पावडर",
+            "Coffee - कॉफी", "Papad - पापड", "Loncha (Pickle) - लोणचं", "Soya Chunks (Soya Vadi)", "Maggi / Noodles - मॅगी/नूडल्स",
+            "Kapdyacha Saban (Washing Soap) - कपड्याचा साबण", "Angholicha Saban (Bath Soap) - अंघोळीचा साबण", "Bhandyacha Saban (Dishwash Bar) - भांड्याचा साबण",
+            "Washing Powder - वॉशिंग पावडर", "Agarbatti (Incense Sticks) - अगरबत्ती", "Kapur (Camphor) - कापूर", "Kadishepi (Matchbox) - काडेपेटी",
+            "Dantmanjan / Toothpaste - टूथपेस्ट", "Shampoo - शाम्पू", "Biscuit - बिस्किट", "Hair Oil - हेअर ऑइल", "Talcum Powder - टॅल्कम पावडर"
+        ];
+
+        window.onload = function() {
+            applyShopConfig();
+            changeLanguage();
+            loadDraft();
+        };
+
+        function getSwalBg() { return '#ffffff'; }
+        function getSwalColor() { return '#0f172a'; }
+
+        function applyShopConfig() {
+            document.getElementById('appTitleUI').innerText = shopConfig.name;
+            document.getElementById('printHeaderTitle').innerText = shopConfig.name;
+            document.getElementById('appAddressUI').innerText = shopConfig.address;
+            document.getElementById('printHeaderAddress').innerText = shopConfig.address;
+            
+            // Set Print Size Attribute on Body for CSS handling
+            document.body.setAttribute('data-print-size', shopConfig.printSize || 'a4');
+            
+            translations.mr.printHeaderTitle = shopConfig.name;
+            translations.mr.waStoreName = shopConfig.name;
+            translations.en.printHeaderTitle = shopConfig.name;
+            translations.en.waStoreName = shopConfig.name;
+            translations.hi.printHeaderTitle = shopConfig.name;
+            translations.hi.waStoreName = shopConfig.name;
+        }
+
+        function openSettings() {
+            Swal.fire({
+                title: '<i class="fa-solid fa-gear text-primary"></i> दुकानाची सेटिंग्ज',
+                html: `
+                    <div class="text-start mt-3">
+                        <label class="fw-bold mb-1" style="font-size:14px;">दुकानाचे नाव (Shop Name)</label>
+                        <input type="text" id="setShopName" class="form-control mb-3 fw-bold" placeholder="उदा. श्रीराम किराणा" value="${shopConfig.name}" disabled>
+                        
+                        <label class="fw-bold mb-1" style="font-size:14px;">पत्ता (Address/Tagline)</label>
+                        <input type="text" id="setShopAddress" class="form-control mb-3 fw-bold" placeholder="उदा. मुख्य रस्ता, पुणे" value="${shopConfig.address}">
+                        
+                        <label class="fw-bold mb-1" style="font-size:14px;"><i class="fa-brands fa-google-pay text-success"></i> तुमचा UPI ID (QR Code साठी)</label>
+                        <input type="text" id="setUpiId" class="form-control mb-3 fw-bold text-primary" placeholder="उदा. 9999999999@ybl" value="${shopConfig.upiId}">
+                        
+                        <label class="fw-bold mb-1 mt-1" style="font-size:14px;"><i class="fa-solid fa-print text-dark"></i> पावतीचा आकार (Print Size)</label>
+                        <select id="setPrintSize" class="form-select fw-bold">
+                            <option value="a4" ${shopConfig.printSize === 'a4' ? 'selected' : ''}>A4 Size (मोठा कागद)</option>
+                            <option value="thermal80" ${shopConfig.printSize === 'thermal80' ? 'selected' : ''}>3 Inch (80mm Thermal)</option>
+                            <option value="thermal58" ${shopConfig.printSize === 'thermal58' ? 'selected' : ''}>2 Inch (58mm Thermal)</option>
+                        </select>
+                    </div>
+                `,
+                confirmButtonText: 'सेव्ह करा (Save)',
+                confirmButtonColor: '#4895ef',
+                showCancelButton: true,
+                cancelButtonText: 'रद्द करा',
+                background: getSwalBg(), color: getSwalColor(),
+                preConfirm: () => {
+                    return {
+                        name: document.getElementById('setShopName').value || 'श्री स्वामी समर्थ किराणा स्टोअर्स',
+                        address: document.getElementById('setShopAddress').value || '',
+                        upiId: document.getElementById('setUpiId').value || '',
+                        printSize: document.getElementById('setPrintSize').value || 'a4'
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    shopConfig = result.value;
+                    localStorage.setItem('shopConfig', JSON.stringify(shopConfig));
+                    applyShopConfig();
+                    updateSummary(); 
+                    Swal.fire({toast:true, position:'bottom-end', icon:'success', title:'सेटिंग्ज सेव्ह झाल्या!', showConfirmButton:false, timer:2000});
+                }
+            });
+        }
+
+        function addNewCustomItem() {
+            Swal.fire({
+                title: 'नवीन वस्तू अ‍ॅड करा',
+                input: 'text',
+                inputPlaceholder: 'उदा. लाल मिरची, खोबरे...',
+                showCancelButton: true,
+                confirmButtonText: 'सेव्ह करा',
+                cancelButtonText: 'रद्द करा',
+                confirmButtonColor: '#4895ef',
+                background: getSwalBg(), color: getSwalColor()
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    let newItem = result.value.trim();
+                    let customItemsList = JSON.parse(localStorage.getItem('customKiranaItems')) || [];
+                    customItemsList.push(newItem);
+                    localStorage.setItem('customKiranaItems', JSON.stringify(customItemsList));
+                    
+                    Swal.fire({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2000, icon: 'success', title: 'नवीन वस्तू कायमची अ‍ॅड झाली! ✅' });
+                    document.getElementById("itemName").value = newItem;
+                    document.getElementById("itemName").focus();
+                }
+            });
+        }
+
+        // --- DASHBOARD POPUP (WITH EXCEL EXPORT) ---
+        function showDashboard() {
+            let history = JSON.parse(localStorage.getItem('kiranaBillHistory')) || [];
+            let today = new Date().toLocaleDateString('mr-IN');
+            
+            let todayBills = history.filter(b => b.date === today);
+            let totalRev = todayBills.reduce((sum, b) => { return sum + (b.totalBill - (b.discount || 0)); }, 0);
+            
+            Swal.fire({
+                title: `<i class="fa-solid fa-chart-pie text-primary"></i> आजचा गल्ला (Today's Sale)`,
+                html: `
+                    <div class="mt-4 p-3 rounded" style="background: var(--input-bg); border: 1px solid var(--border-color);">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <span class="fw-bold text-muted">तारीख (Date)</span>
+                            <span class="fw-bold">${today}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <span class="fw-bold text-muted">एकूण बिले (Total Bills)</span>
+                            <span class="badge bg-primary fs-6">${todayBills.length}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="fw-bold text-muted" style="font-size: 18px;">एकूण विक्री (Total Revenue)</span>
+                            <span class="text-success fw-bolder" style="font-size: 26px;">₹${totalRev.toFixed(2)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-2 mt-3">
+                        <div class="col-6">
+                            <button class="btn btn-outline-success w-100 fw-bold" onclick="exportToExcel()" style="border-radius: 10px; padding: 10px; font-size: 14px;">
+                                <i class="fa-solid fa-file-excel"></i> Excel डाउनलोड
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-outline-danger w-100 fw-bold" onclick="clearDashboardData()" style="border-radius: 10px; padding: 10px; font-size: 14px;">
+                                <i class="fa-solid fa-trash-can"></i> क्लिअर रेकॉर्ड
+                            </button>
+                        </div>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCloseButton: true,
+                background: getSwalBg(), color: getSwalColor()
+            });
+        }
+
+        // --- EXPORT TO EXCEL LOGIC ---
+        function exportToExcel() {
+            let history = JSON.parse(localStorage.getItem('kiranaBillHistory')) || [];
+            if (history.length === 0) {
+                Swal.fire({ toast: true, position: 'bottom-end', icon: 'info', title: 'कोणताही रेकॉर्ड नाही!', showConfirmButton: false, timer: 2000 });
+                return;
+            }
+            
+            // Add BOM (\uFEFF) to make Excel read Marathi UTF-8 correctly
+            let csvContent = "\uFEFF"; 
+            csvContent += "तारीख (Date),बिल क्र. (Bill No),ग्राहकाचे नाव (Customer Name),मोबाईल (Mobile),एकूण रक्कम (Total Amount),सवलत (Discount),निव्वळ रक्कम (Net Amount)\n";
+            
+            history.forEach(b => {
+                let netAmt = b.totalBill - (b.discount || 0);
+                let row = `"${b.date}","${b.invoiceNumber}","${b.customerName}","${b.customerMobile}",${b.totalBill},${b.discount || 0},${netAmt}`;
+                csvContent += row + "\n";
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            let dString = new Date().toLocaleDateString('mr-IN').replace(/\//g, '-');
+            link.setAttribute("download", `Kirana_Sales_Report_${dString}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            Swal.fire({ toast: true, position: 'bottom-end', icon: 'success', title: 'Excel Report Downloaded! ✅', showConfirmButton: false, timer: 2000 });
+        }
+
+        function clearDashboardData() {
+            Swal.fire({
+                title: 'सर्व रेकॉर्ड डिलीट करायचे?',
+                text: 'तुमचा आजचा आणि मागील सर्व सेल रेकॉर्ड कायमचा डिलीट होईल.',
+                icon: 'warning',
+                background: getSwalBg(), color: getSwalColor(),
+                showCancelButton: true, confirmButtonColor: '#ff4757', cancelButtonColor: '#475569',
+                confirmButtonText: 'हो, डिलीट करा', cancelButtonText: 'रद्द करा'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    localStorage.removeItem('kiranaBillHistory');
+                    localStorage.setItem('lastInvoiceNo', 1000); 
+                    initInvoice(); 
+                    Swal.fire({ toast: true, background: getSwalBg(), color: getSwalColor(), position: 'bottom-end', showConfirmButton: false, timer: 2000, icon: 'success', title: 'सर्व रेकॉर्ड शून्यावर सेट झाला! ✅' });
+                }
+            });
+        }
+
+        function saveToHistory() {
+            let history = JSON.parse(localStorage.getItem('kiranaBillHistory')) || [];
+            let dateString = new Date().toLocaleDateString('mr-IN');
+            
+            let existingIndex = history.findIndex(bill => bill.invoiceNumber === invoiceNumber);
+
+            if (itemCount === 0) {
+                if (existingIndex !== -1) {
+                    history.splice(existingIndex, 1);
+                    localStorage.setItem('kiranaBillHistory', JSON.stringify(history));
+                }
+                return;
+            }
+
+            let billObj = {
+                id: existingIndex !== -1 ? history[existingIndex].id : new Date().getTime(),
+                invoiceNumber: invoiceNumber,
+                date: dateString,
+                customerName: document.getElementById('customerName').value || 'Customer',
+                customerMobile: document.getElementById('customerMobile').value,
+                billItems: [...billItems],
+                totalBill: totalBill,
+                itemCount: itemCount,
+                discount: parseFloat(document.getElementById('discountInput').value) || 0
+            };
+
+            if (existingIndex !== -1) {
+                history[existingIndex] = billObj; 
+            } else {
+                history.push(billObj); 
+            }
+            
+            localStorage.setItem('kiranaBillHistory', JSON.stringify(history));
+        }
+
+        function showBillHistory() {
+            let t = translations[currentLang];
+            let history = JSON.parse(localStorage.getItem('kiranaBillHistory')) || [];
+            if (history.length === 0) {
+                Swal.fire({ icon: 'info', title: t.noHistoryText, background: getSwalBg(), color: getSwalColor(), confirmButtonColor: '#4895ef' });
+                return;
+            }
+            
+            let html = `<div class="table-responsive mt-2" style="max-height: 350px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 10px;">
+                <table class="table table-hover align-middle m-0" style="color: ${getSwalColor()}; font-size: 14px;">
+                <thead style="position: sticky; top: 0; background: var(--input-bg); z-index: 10;">
+                    <tr><th>Bill No</th><th>Name</th><th>Total</th><th>Action</th></tr>
+                </thead><tbody>`;
+                
+            history.reverse().forEach(bill => {
+                let finalTotal = bill.totalBill - bill.discount;
+                html += `<tr>
+                    <td class="fw-bold text-primary">${bill.invoiceNumber}</td>
+                    <td><span class="fw-bold">${bill.customerName}</span><br><small class="text-muted">${bill.date}</small></td>
+                    <td class="text-success fw-bold">₹${finalTotal.toFixed(2)}</td>
+                    <td class="text-center" style="white-space:nowrap;">
+                        <button class="btn btn-sm btn-primary py-1 px-2 me-1 mb-1" onclick="loadHistoricalBill(${bill.id})" title="Load Bill"><i class="fa-solid fa-eye"></i></button>
+                        <button class="btn btn-sm btn-danger py-1 px-2 mb-1" onclick="deleteHistoricalBill(${bill.id})" title="Delete Bill"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+            html += '</tbody></table></div>';
+            
+            Swal.fire({
+                title: `<i class="fa-solid fa-clock-rotate-left text-primary"></i> ${t.historyTitle}`,
+                html: html,
+                width: '600px',
+                showConfirmButton: false,
+                showCloseButton: true,
+                background: getSwalBg(), color: getSwalColor()
+            });
+        }
+
+        function loadHistoricalBill(id) {
+            let t = translations[currentLang];
+            let history = JSON.parse(localStorage.getItem('kiranaBillHistory')) || [];
+            let bill = history.find(b => b.id === id);
+            
+            if(bill) {
+                billItems = [...bill.billItems];
+                totalBill = bill.totalBill;
+                itemCount = bill.itemCount;
+                invoiceNumber = bill.invoiceNumber; 
+                
+                document.getElementById('invNoDisplay').innerText = invoiceNumber;
+                document.getElementById('customerName').value = bill.customerName === 'Customer' ? '' : bill.customerName;
+                document.getElementById('customerMobile').value = bill.customerMobile || '';
+                document.getElementById('discountInput').value = bill.discount || 0;
+                
+                let table = document.getElementById('tableBody');
+                table.innerHTML = "";
+                billItems.forEach(item => {
+                    let newRow = table.insertRow();
+                    newRow.id = item.rowId;
+                    newRow.style.animation = "none"; 
+                    newRow.innerHTML = `
+                        <td class="fw-bold theme-text-main">${item.name}</td>
+                        <td class="theme-text-muted">${item.qty}</td>
+                        <td class="fw-bold fs-6" style="color: var(--primary);">₹${item.amount}</td>
+                        <td class="d-print-none text-center">
+                            <button class="btn btn-sm btn-outline-danger shadow-sm border-0 rounded-circle py-1 px-2" onclick="deleteItem('${item.rowId}', ${item.rawAmount}, '${item.name}')">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                });
+                
+                updateSummary();
+                showUIElements();
+                saveDraft();
+                
+                Swal.close();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                Swal.fire({ toast: true, position: 'bottom-end', icon: 'success', title: t.loadSuccess, showConfirmButton: false, timer: 1500 });
+            }
+        }
+
+        function deleteHistoricalBill(id) {
+            let t = translations[currentLang];
+            let history = JSON.parse(localStorage.getItem('kiranaBillHistory')) || [];
+            history = history.filter(b => b.id !== id);
+            localStorage.setItem('kiranaBillHistory', JSON.stringify(history));
+            showBillHistory(); 
+            Swal.fire({ toast: true, position: 'bottom-end', icon: 'error', title: t.delSuccess, showConfirmButton: false, timer: 1500 });
+        }
+
+        function saveDraft() {
+            const draft = {
+                billItems: billItems, totalBill: totalBill, itemCount: itemCount,
+                customerName: document.getElementById('customerName').value,
+                customerMobile: document.getElementById('customerMobile').value,
+                discount: parseFloat(document.getElementById('discountInput').value) || 0,
+                invoiceNumber: invoiceNumber
+            };
+            localStorage.setItem('kiranaDraft', JSON.stringify(draft));
+            saveToHistory();
+        }
+
+        function loadDraft() {
+            const draftStr = localStorage.getItem('kiranaDraft');
+            if (draftStr) {
+                const draft = JSON.parse(draftStr);
+                billItems = draft.billItems || [];
+                totalBill = draft.totalBill || 0;
+                itemCount = draft.itemCount || 0;
+                
+                if (draft.invoiceNumber) {
+                    invoiceNumber = draft.invoiceNumber;
+                    document.getElementById('invNoDisplay').innerText = invoiceNumber;
+                } else { initInvoice(); }
+
+                document.getElementById('customerName').value = draft.customerName || "";
+                document.getElementById('customerMobile').value = draft.customerMobile || "";
+                document.getElementById('discountInput').value = draft.discount || 0;
+
+                let table = document.getElementById('tableBody');
+                table.innerHTML = "";
+                billItems.forEach(item => {
+                    let newRow = table.insertRow();
+                    newRow.id = item.rowId;
+                    newRow.style.animation = "none";
+                    newRow.innerHTML = `
+                        <td class="fw-bold theme-text-main">${item.name}</td>
+                        <td class="theme-text-muted">${item.qty}</td>
+                        <td class="fw-bold fs-6" style="color: var(--primary);">₹${item.amount}</td>
+                        <td class="d-print-none text-center">
+                            <button class="btn btn-sm btn-outline-danger shadow-sm border-0 rounded-circle py-1 px-2" onclick="deleteItem('${item.rowId}', ${item.rawAmount}, '${item.name}')">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                });
+                updateSummary();
+                showUIElements();
+            } else { initInvoice(); }
+        }
+
+        function initInvoice() {
+            let storedInv = localStorage.getItem('lastInvoiceNo');
+            if (!storedInv) { storedInv = 1000; localStorage.setItem('lastInvoiceNo', storedInv); }
+            invoiceNumber = "INV-" + storedInv;
+            document.getElementById('invNoDisplay').innerText = invoiceNumber;
+        }
+
+        function generateNewInvoice() {
+            let storedInv = localStorage.getItem('lastInvoiceNo');
+            if (!storedInv) storedInv = 1000;
+            storedInv = parseInt(storedInv) + 1;
+            localStorage.setItem('lastInvoiceNo', storedInv);
+            invoiceNumber = "INV-" + storedInv;
+            document.getElementById('invNoDisplay').innerText = invoiceNumber;
+        }
+
+        function changeLanguage() {
+            currentLang = document.getElementById('langSelect').value;
+            let t = translations[currentLang];
+
+            document.getElementById('settingsBtnText').innerText = t.settingsBtnText;
+            document.getElementById('dashBtnText').innerText = t.dashBtnText;
+            document.getElementById('historyBtnText').innerText = t.historyBtnText;
+            document.getElementById('appTitleUI').innerText = t.appTitle;
+            document.getElementById('searchLabel').innerHTML = `<i class="fa-solid fa-magnifying-glass fa-flip me-1" style="color: var(--primary); --fa-animation-duration: 3s;"></i> ${t.searchLabel}`;
+            document.getElementById('itemName').placeholder = t.searchPlaceholder;
+            document.getElementById('unitLabel').innerHTML = `<i class="fa-solid fa-box-open me-1" style="color: var(--primary);"></i> ${t.unitLabel}`;
+            
+            document.getElementById('addBtnText').innerText = t.addBtnText;
+            document.getElementById('thItem').innerText = t.thItem;
+            document.getElementById('thQty').innerText = t.thQty;
+            document.getElementById('thTotal').innerText = t.thTotal;
+            document.getElementById('thAction').innerText = t.thAction;
+            document.getElementById('itemCountText').innerText = t.itemCountText;
+            document.getElementById('totalAmountLabel').innerText = t.totalAmountLabel;
+            document.getElementById('printBtnText').innerText = t.printBtnText;
+            document.getElementById('waBtnText').innerText = t.waBtnText;
+            document.getElementById('clearBtnText').innerText = t.clearBtnText;
+            document.getElementById('printFooterText').innerHTML = `${t.printFooterText.replace('<small>', '<small class="theme-text-muted">')}`;
+            
+            document.getElementById('customerSectionTitle').innerText = t.custSecTitle;
+            document.querySelector('#custNameLabel span').innerText = t.custNameLabel;
+            document.getElementById('customerName').placeholder = t.custNamePlaceholder;
+            document.querySelector('#custMobileLabel span').innerText = t.custMobileLabel;
+            document.getElementById('customerMobile').placeholder = t.custMobilePlaceholder;
+            document.getElementById('invNoLabel').innerText = t.invNoLabel;
+            document.querySelector('#discountLabel span').innerText = t.discountLabel;
+
+            document.getElementById('pHNameLbl').innerText = t.pHNameLbl;
+            document.getElementById('pHMobLbl').innerText = t.pHMobLbl;
+            document.getElementById('pHInvLbl').innerText = t.pHInvLbl;
+            document.getElementById('printDiscountLabel').innerText = t.printDiscountLabel;
+
+            document.getElementById('addCustomItemBtnText').innerText = t.addCustomItemBtn;
+
+            changeLabels();
+        }
+
+        function changeLabels() {
+            let unit = document.getElementById("unit").value;
+            let qtyLabel = document.getElementById("qtyLabel");
+            let rateLabel = document.getElementById("rateLabel");
+            let qtyInput = document.getElementById("qty");
+            let rateInput = document.getElementById("rate");
+            let t = translations[currentLang];
+
+            if (unit === "pkt") {
+                qtyLabel.innerHTML = `<i class="fa-solid fa-scale-balanced me-1" style="color: var(--danger);"></i> <span style="color: var(--danger);">${t.qtyPieces}</span>`;
+                rateLabel.innerHTML = `<i class="fa-solid fa-tags me-1" style="color: var(--danger);"></i> <span style="color: var(--danger);">${t.ratePiece}</span>`;
+                qtyInput.placeholder = t.qtyPiecesPlaceholder;
+                rateInput.placeholder = t.ratePlaceholder;
+            } else {
+                qtyLabel.innerHTML = `<i class="fa-solid fa-scale-balanced me-1" style="color: var(--primary);"></i> ${t.qtyWeight}`;
+                rateLabel.innerHTML = `<i class="fa-solid fa-tags me-1" style="color: var(--primary);"></i> ${t.rateKg}`;
+                qtyInput.placeholder = t.qtyPlaceholder;
+                rateInput.placeholder = t.ratePlaceholder;
+            }
+        }
+
+        function filterItems() {
+            let input = document.getElementById("itemName").value.toLowerCase();
+            let suggestionBox = document.getElementById("suggestionBox");
+            suggestionBox.innerHTML = "";
+
+            if (input.length === 0) { suggestionBox.classList.remove("active"); return; }
+
+            let customStoredItems = JSON.parse(localStorage.getItem('customKiranaItems')) || [];
+            let allItems = [...kiranaItems, ...customStoredItems];
+
+            let filteredItems = allItems.filter(item => item.toLowerCase().includes(input));
+
+            if (filteredItems.length > 0) {
+                suggestionBox.classList.add("active");
+                filteredItems.forEach(item => {
+                    let div = document.createElement("div");
+                    div.innerText = item;
+                    div.onclick = function () {
+                        document.getElementById("itemName").value = item.split(" - ")[0]; 
+                        suggestionBox.classList.remove("active");
+                    };
+                    suggestionBox.appendChild(div);
+                });
+            } else {
+                suggestionBox.classList.remove("active");
+            }
+        }
+
+        document.addEventListener("click", function (e) {
+            if (e.target.id !== "itemName") { document.getElementById("suggestionBox").classList.remove("active"); }
+        });
+
+        function showUIElements() {
+            const hasItems = itemCount > 0;
+            const container = document.getElementById("tableContainer");
+            const summary = document.getElementById("summaryBar");
+            const actions = document.getElementById("actionButtons");
+
+            if(hasItems) {
+                container.classList.remove("d-none");
+                container.classList.add("animate-fade-in");
+                summary.classList.remove("d-none");
+                summary.classList.add("d-flex", "animate-fade-in");
+                actions.classList.remove("d-none");
+                actions.classList.add("animate-fade-in");
+            } else {
+                container.classList.add("d-none");
+                summary.classList.remove("d-flex", "animate-fade-in");
+                summary.classList.add("d-none");
+                actions.classList.add("d-none");
+            }
+        }
+
+        function addItem() {
+            let name = document.getElementById('itemName').value;
+            let qty = parseFloat(document.getElementById('qty').value);
+            let unit = document.getElementById('unit').value;
+            let rate = parseFloat(document.getElementById('rate').value);
+            let t = translations[currentLang];
+
+            if (!name || isNaN(qty) || isNaN(rate)) {
+                Swal.fire({ icon: 'warning', background: '#ffffff', color: '#0f172a', title: t.errIncompleteTitle, text: t.errIncompleteText, confirmButtonColor: '#4895ef' });
+                return;
+            }
+
+            let finalQty = qty;
+            if (unit === 'gm') { finalQty = qty / 1000; }
+
+            let itemTotal = finalQty * rate;
+            totalBill += itemTotal;
+            itemCount++;
+
+            let displayUnit = unit === 'pkt' ? 'नग' : unit;
+            let roundedTotal = Math.round(itemTotal * 100) / 100;
+            let rowId = "row" + Math.random().toString(36).substr(2, 9);
+
+            billItems.push({ name: name, qty: `${qty} ${displayUnit}`, amount: roundedTotal.toFixed(2), rawAmount: itemTotal, rowId: rowId });
+
+            let table = document.getElementById('tableBody');
+            let newRow = table.insertRow();
+            newRow.id = rowId;
+
+            newRow.innerHTML = `
+                <td class="fw-bold theme-text-main">${name}</td>
+                <td class="theme-text-muted">${qty} ${displayUnit}</td>
+                <td class="fw-bold fs-6" style="color: var(--primary);">₹${roundedTotal.toFixed(2)}</td>
+                <td class="d-print-none text-center">
+                    <button class="btn btn-sm btn-outline-danger shadow-sm border-0 rounded-circle py-1 px-2" onclick="deleteItem('${rowId}', ${itemTotal}, '${name}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            `;
+
+            updateSummary();
+            showUIElements();
+
+            let successMsg = t.successAddObj;
+            if(successMsg.includes("✅")) { successMsg = successMsg.replace('✅', '').trim(); }
+            
+            Swal.fire({ toast: true, background: '#ffffff', color: '#0f172a', position: 'bottom-end', showConfirmButton: false, timer: 1500, icon: 'success', title: `${name} ${successMsg} ✅` });
+            confetti({ particleCount: 60, spread: 70, origin: { y: 0.9 }, colors: ['#00e676', '#4895ef', '#fca311'] });
+
+            document.getElementById('itemName').value = '';
+            document.getElementById('qty').value = '';
+            document.getElementById('rate').value = '';
+            document.getElementById('unit').value = 'kg';
+            changeLabels();
+            document.getElementById('itemName').focus();
+        }
+
+        function deleteItem(rowId, amount, name) {
+            let row = document.getElementById(rowId);
+            row.style.animation = "exitRow 0.3s forwards";
+            
+            setTimeout(() => {
+                row.parentNode.removeChild(row);
+                totalBill -= amount;
+                if (totalBill < 0) totalBill = 0;
+                itemCount--;
+                updateSummary();
+                billItems = billItems.filter(item => item.name !== name);
+                showUIElements();
+                
+                let t = translations[currentLang];
+                Swal.fire({ toast: true, background: '#ffffff', color: '#0f172a', position: 'bottom-end', showConfirmButton: false, timer: 1500, icon: 'error', title: t.itemDeleted });
+            }, 300);
+        }
+
+        function applyDiscount() {
+            updateSummary();
+        }
+
+        // --- QR GENERATION & SUMMARY UPDATE ---
+        function updateSummary() {
+            let disc = parseFloat(document.getElementById('discountInput').value) || 0;
+            if (disc < 0) { disc = 0; document.getElementById('discountInput').value = 0; }
+            if (disc > totalBill) { disc = totalBill; document.getElementById('discountInput').value = disc.toFixed(0); }
+            
+            let finalAmount = totalBill - disc;
+
+            const grandTotalEl = document.getElementById('grandTotal');
+            grandTotalEl.style.transform = "scale(1.2)";
+            grandTotalEl.style.color = "var(--warning)";
+            setTimeout(() => {
+                grandTotalEl.style.transform = "scale(1)";
+                grandTotalEl.style.color = "var(--success)";
+            }, 300);
+
+            grandTotalEl.innerText = finalAmount.toFixed(2);
+            document.getElementById('itemCountDisplay').innerText = itemCount;
+            document.getElementById('itemCountPrint').innerText = itemCount;
+
+            // Generate UPI QR Code logic
+            if (shopConfig.upiId && finalAmount > 0) {
+                let qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=${shopConfig.upiId}&pn=${encodeURIComponent(shopConfig.name)}&am=${finalAmount}&cu=INR`;
+                document.getElementById('printQrImg').src = qrUrl;
+                document.getElementById('printQrContainer').classList.remove('d-none');
+                document.getElementById('uiQrBtn').classList.remove('d-none');
+            } else {
+                document.getElementById('printQrContainer').classList.add('d-none');
+                document.getElementById('uiQrBtn').classList.add('d-none');
+            }
+
+            saveDraft(); 
+        }
+
+        // Display QR Code on UI Popup - PERFECTLY CENTERED
+        function showUiQr() {
+            if (!shopConfig.upiId) return;
+            let finalAmount = totalBill - (parseFloat(document.getElementById('discountInput').value) || 0);
+            let qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa=${shopConfig.upiId}&pn=${encodeURIComponent(shopConfig.name)}&am=${finalAmount}&cu=INR`;
+            
+            Swal.fire({
+                title: 'पेमेंट QR कोड',
+                imageUrl: qrUrl,
+                imageWidth: 200,
+                imageHeight: 200,
+                imageAlt: 'UPI QR',
+                html: `
+                    <h4 class="text-success fw-bold mt-2">₹${finalAmount.toFixed(2)}</h4>
+                    <p class="text-muted small mb-0">Pay with GPay, PhonePe, Paytm</p>
+                `,
+                confirmButtonColor: '#4895ef',
+                confirmButtonText: 'Done',
+                position: 'center',
+                background: getSwalBg(), color: getSwalColor()
+            });
+        }
+
+        function clearAll() {
+            let t = translations[currentLang];
+            Swal.fire({
+                title: t.confirmClearTitle, text: t.confirmClearText, icon: 'warning',
+                background: '#ffffff', color: '#0f172a',
+                showCancelButton: true, confirmButtonColor: '#ff4757', cancelButtonColor: '#475569',
+                confirmButtonText: t.confirmYes, cancelButtonText: t.confirmNo,
+                customClass: { confirmButton: 'btn btn-danger mx-2', cancelButton: 'btn btn-secondary mx-2' },
+                buttonsStyling: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    saveToHistory();
+
+                    document.getElementById('tableBody').innerHTML = "";
+                    totalBill = 0;
+                    itemCount = 0;
+                    billItems = [];
+                    document.getElementById('customerName').value = "";
+                    document.getElementById('customerMobile').value = "";
+                    document.getElementById('discountInput').value = "0";
+                    
+                    generateNewInvoice(); 
+                    updateSummary(); 
+                    showUIElements();
+                    
+                    Swal.fire({ toast: true, background: '#ffffff', color: '#0f172a', position: 'bottom-end', showConfirmButton: false, timer: 2000, icon: 'info', title: t.infoClear });
+                }
+            });
+        }
+
+        function setPrintDateTime() {
+            let today = new Date();
+            let dateString = today.getDate() + '/' + (today.getMonth() + 1) + '/' + today.getFullYear();
+            let timeString = today.toLocaleTimeString('mr-IN', { hour: '2-digit', minute: '2-digit' });
+            
+            document.getElementById('printDateTime').innerText = `तारीख: ${dateString} | वेळ: ${timeString}`;
+            document.getElementById('printCustName').innerText = document.getElementById('customerName').value || "-";
+            document.getElementById('printCustMobile').innerText = document.getElementById('customerMobile').value || "-";
+            document.getElementById('printInvNo').innerText = invoiceNumber;
+
+            let disc = parseFloat(document.getElementById('discountInput').value) || 0;
+            if(disc > 0) {
+                document.getElementById('printDiscountRow').classList.remove('d-none');
+                document.getElementById('printDiscountVal').innerText = disc.toFixed(2);
+            } else {
+                document.getElementById('printDiscountRow').classList.add('d-none');
+            }
+        }
+
+        function printBill() {
+            let t = translations[currentLang];
+            if (itemCount === 0) { Swal.fire({title: t.errEmptyBillTitle, text: t.errEmptyBillText, icon: 'info', background: '#ffffff', color: '#0f172a'}); return; }
+            setPrintDateTime();
+            
+            let originalTitle = document.title;
+            let today = new Date();
+            let dateStr = today.getDate() + '_' + (today.getMonth()+1) + '_' + today.getFullYear();
+            document.title = invoiceNumber + '_Kirana_Bill_' + dateStr;
+            
+            window.print();
+            document.title = originalTitle;
+        }
+
+        function sendWhatsApp() {
+            let t = translations[currentLang];
+            if (billItems.length === 0) { Swal.fire({title: t.errEmptyBillTitle, text: t.errEmptyBillText, icon: 'info', background: '#ffffff', color: '#0f172a'}); return; }
+
+            let today = new Date();
+            let dateString = today.getDate() + '/' + (today.getMonth() + 1) + '/' + today.getFullYear();
+
+            let waText = `🛒 *${shopConfig.name}*\n`;
+            if(shopConfig.address) waText += `📍 ${shopConfig.address}\n`;
+            waText += `--------------------------------------\n`;
+            waText += `📝 *${t.pHInvLbl}* ${invoiceNumber}\n`;
+            waText += `📅 *${t.waDate.replace(':','')}* ${dateString}\n`;
+            
+            let cName = document.getElementById('customerName').value;
+            let cMob = document.getElementById('customerMobile').value;
+            if(cName) waText += `👤 *${t.pHNameLbl}* ${cName}\n`;
+            if(cMob) waText += `📞 *${t.pHMobLbl}* ${cMob}\n`;
+            
+            waText += `--------------------------------------\n`;
+            waText += `📋 *${t.waItemsTitle}*\n\n`;
+            
+            billItems.forEach((item, index) => {
+                waText += `${index + 1}. *${item.name}*\n   ${item.qty}  👉  *₹${item.amount}*\n\n`;
+            });
+            
+            waText += `--------------------------------------\n`;
+            
+            let disc = parseFloat(document.getElementById('discountInput').value) || 0;
+            let finalAmount = totalBill - disc;
+            
+            if(disc > 0) {
+                waText += `💵 *Sub Total: ₹ ${Math.round(totalBill).toFixed(2)}*\n`;
+                waText += `🎁 *${t.printDiscountLabel} ₹ ${disc.toFixed(2)}*\n`;
+            }
+            
+            waText += `💰 *${t.waTotalBill} ₹ ${Math.round(finalAmount).toFixed(2)}*\n`;
+            waText += `--------------------------------------\n`;
+            
+            if(shopConfig.upiId && finalAmount > 0) {
+                waText += `📲 *Pay Online via UPI:*\n`;
+                waText += `upi://pay?pa=${shopConfig.upiId}&pn=${encodeURIComponent(shopConfig.name)}&am=${finalAmount}&cu=INR\n`;
+                waText += `--------------------------------------\n`;
+            }
+            
+            waText += `🙏 *${t.waFooter}*\n`;
+
+            window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, '_blank');
+        }
+    </script>
+</body>
+</html>
